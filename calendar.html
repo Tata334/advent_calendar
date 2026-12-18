@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Календарь заданий · 20–30 декабря</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="calendar.css">
+  <script src="supabase.js"></script>
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="glow"></div>
+  <canvas id="snow"></canvas>
+
+  <div class="wrap">
+    <header class="top-bar">
+      <a href="index.html" style="color: rgba(255,255,255,.75); text-decoration: none; font-weight: 700;">← На главную</a>
+      <button class="btn-top-rating" onclick="openLeaderboardModal()">🏆 Топ-5 и мои баллы</button>
+    </header>
+
+    <main class="hero hero-calendar">
+      <div class="badge" id="calBadge">🎄 10 заданий · 20–29 декабря · 30-го итоги</div>
+
+      <h1 id="calHeading">Календарь<br><span class="light-word">заданий</span></h1>
+
+      <p class="subtitle" id="calSubtitle">
+        Каждое окошко открывается в <b>08:00</b>. Выполни задание, загрузи фото или видео прямо сюда.
+        <b>30 декабря</b> подводим итоги и объявляем <b>Топ-5</b>!
+      </p>
+
+      <!-- Сетка окошек календаря -->
+      <div class="grid" id="grid"></div>
+
+      <!-- Финальный блок 30 декабря -->
+      <section class="finale-box" id="finaleSection" style="display: none;">
+        <div class="finale-trophy">🏆</div>
+        <h2>Итоги адвент-календаря!</h2>
+        <p class="finale-sub">Задания завершены. Встречаем пятёрку лучших участников нашей школы!</p>
+        <div class="leaderboard-list" id="finaleLeaderboard">
+          <div class="lb-loading">Загружаем победителей...</div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      Баллы ставит организатор · время указано по Кемерово (UTC+7)<br>
+      <button class="admin-link" onclick="openAdminModal()">🔑 Вход для организатора</button>
+    </footer>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ЗАДАНИЕ И ОТПРАВКА РАБОТЫ -->
+  <div class="modal" id="modal">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal()">×</button>
+      <div class="modal-day" id="modalDay">20 декабря</div>
+      <h2 id="modalTitle">Задание</h2>
+      <p id="modalDesc">…</p>
+      <div class="modal-hint" id="modalHint"></div>
+
+      <div id="submissionStatus" class="sub-status" style="display: none;"></div>
+
+      <form class="submit-form" id="submitForm" onsubmit="handleSubmission(event)">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="studentName">Имя и Фамилия *</label>
+            <input type="text" id="studentName" required placeholder="Иван Иванов">
+          </div>
+          <div class="form-group form-group-small">
+            <label for="studentClass">Класс *</label>
+            <input type="text" id="studentClass" required placeholder="7А">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Фото или видео (до 40 МБ) *</label>
+          <div class="file-upload-box">
+            <input type="file" id="workFile" accept="image/*,video/*" onchange="document.getElementById('fileLabelText').textContent = this.files[0]?.name || 'Нажми, чтобы выбрать фото или видео'">
+            <div class="file-upload-icon">📸</div>
+            <div class="file-upload-text" id="fileLabelText">Нажми, чтобы выбрать фото или видео</div>
+            <div class="file-upload-sub">Можно снять прямо на камеру</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="workComment">Подпись или ответ к заданию</label>
+          <input type="text" id="workComment" placeholder="Необязательно, но поможет при проверке">
+        </div>
+
+        <div class="modal-actions">
+          <button type="submit" class="btn-vk" id="submitBtn" style="border: none; cursor: pointer;">
+            📤 Отправить работу на проверку
+          </button>
+        </div>
+        <p class="modal-note">После проверки организатором баллы автоматически появятся в общем рейтинге.</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: РЕЙТИНГ ТОП-5 И МОИ БАЛЛЫ -->
+  <div class="modal" id="lbModal">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeLbModal()">×</button>
+      <div class="modal-day">Рейтинг школы</div>
+      <h2>🏆 Топ-5 учеников</h2>
+      <p>Учитываются проверенные работы (10 баллов за выполнение + до 5 за креатив).</p>
+
+      <!-- Блок личных баллов участника -->
+      <div id="myScoreBox" style="background: rgba(140,210,255,0.1); border: 1px solid rgba(140,210,255,0.3); border-radius: 12px; padding: 12px; margin-bottom: 14px; font-size: 13.5px;">
+        <div id="myScoreInfo">Загружаем твои баллы...</div>
+        <div id="manualSearchRow" style="display: none; gap: 6px; margin-top: 8px; flex-wrap: wrap;">
+          <input type="text" id="searchNameInput" placeholder="Имя Фамилия" style="flex:1; min-width: 130px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(140,210,255,0.3); background: rgba(255,255,255,0.07); color: #fff; font-size: 14px;">
+          <input type="text" id="searchClassInput" placeholder="Класс" style="width: 75px; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(140,210,255,0.3); background: rgba(255,255,255,0.07); color: #fff; font-size: 14px;">
+          <button type="button" onclick="searchMyScore()" style="padding: 8px 14px; border-radius: 8px; border: none; background: #4a8cf7; color: #fff; font-weight: 700; cursor: pointer;">Найти</button>
+        </div>
+      </div>
+
+      <div class="leaderboard-list" id="modalLeaderboard">
+        <div class="lb-loading">Загрузка рейтинга...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: АДМИН-ПАНЕЛЬ -->
+  <div class="modal" id="adminModal">
+    <div class="modal-content modal-admin">
+      <button class="modal-close" onclick="closeAdminModal()">×</button>
+      <div class="modal-day">Панель организатора</div>
+      <h2>Проверка работ</h2>
+
+      <div id="adminLoginBox">
+        <p>Введи секретный пароль организатора, чтобы просматривать работы и ставить баллы:</p>
+        <div class="modal-actions">
+          <input type="password" id="adminPinInput" placeholder="Пароль организатора">
+          <button class="btn-vk" style="border: none; cursor: pointer;" onclick="loginAdmin()">Войти</button>
+        </div>
+      </div>
+
+      <div id="adminPanelBox" style="display: none;">
+        <div class="admin-filters">
+          <select id="adminDayFilter" onchange="renderAdminList()">
+            <option value="all">Все дни</option>
+            <option value="unreviewed" selected>Только непроверенные</option>
+            <option value="20">20 декабря</option>
+            <option value="21">21 декабря</option>
+            <option value="22">22 декабря</option>
+            <option value="23">23 декабря</option>
+            <option value="24">24 декабря</option>
+            <option value="25">25 декабря</option>
+            <option value="26">26 декабря</option>
+            <option value="27">27 декабря</option>
+            <option value="28">28 декабря</option>
+            <option value="29">29 декабря</option>
+          </select>
+          <button class="btn-secondary-modal" style="padding: 10px 14px;" onclick="loadAdminSubmissions()">🔄 Обновить</button>
+        </div>
+
+        <div class="admin-list" id="adminWorksList"></div>
+      </div>
+    </div>
+  </div>
+
+<script src="supabase-config.js"></script>
+<script src="script.js"></script>
+<script src="calendar.js"></script>
+</body>
+</html>

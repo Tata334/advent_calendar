@@ -1,0 +1,638 @@
+/* ========= HERO НА СТРАНИЦЕ КАЛЕНДАРЯ ========= */
+.hero-calendar {
+  padding: 0 0 10px;
+}
+.hero-calendar h1 {
+  font-size: clamp(34px, 7vw, 64px);
+}
+
+/* ========= СВЕТЛОЕ СЛОВО (продублировано из style.css) ========= */
+h1 .light-word {
+  background:
+    radial-gradient(circle at 15% 25%, #fff 1.2px, transparent 1.6px),
+    radial-gradient(circle at 35% 65%, #fff 1px,   transparent 1.4px),
+    radial-gradient(circle at 55% 30%, #fff 1.2px, transparent 1.6px),
+    radial-gradient(circle at 75% 70%, #fff 1px,   transparent 1.4px),
+    radial-gradient(circle at 90% 40%, #fff 1.2px, transparent 1.6px),
+    linear-gradient(180deg, #ffffff 0%, #f5faff 35%, #d6eaff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ========= СЕТКА ОКОШЕК ========= */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  max-width: 820px;
+  margin: 30px auto 40px;
+  width: 100%;
+}
+
+@media (max-width: 700px) {
+  .grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+}
+@media (max-width: 420px) {
+  .grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+}
+
+.door {
+  aspect-ratio: 1;
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 16px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  position: relative;
+  transition: transform .2s, border-color .2s, background .2s, box-shadow .2s;
+  backdrop-filter: blur(10px);
+}
+
+.door:hover:not(.locked) {
+  transform: translateY(-3px);
+  border-color: rgba(140,210,255,.55);
+  background: rgba(140,210,255,.08);
+  box-shadow: 0 10px 24px rgba(60,140,220,.2);
+}
+
+.door.locked {
+  opacity: .55;
+  cursor: not-allowed;
+  filter: grayscale(.4);
+}
+
+.door.open {
+  border-color: rgba(140,210,255,.45);
+  background: linear-gradient(135deg, rgba(140,210,255,.13), rgba(255,255,255,.03));
+}
+
+.door.done {
+  border-color: rgba(80,220,140,.55);
+  background: linear-gradient(135deg, rgba(80,220,140,.18), rgba(255,255,255,.03));
+}
+
+.door .day {
+  font-family: 'Unbounded', sans-serif;
+  font-size: clamp(22px, 4vw, 32px);
+  font-weight: 900;
+  line-height: 1;
+  color: #eaf6ff;
+  margin-bottom: 6px;
+}
+.door.locked .day { color: rgba(255,255,255,.4); }
+
+.door .status {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: rgba(255,255,255,.55);
+}
+.door.done .status { color: #8cefa8; }
+.door.open .status { color: #b8e4ff; }
+
+.door .lock-icon {
+  position: absolute;
+  top: 8px; right: 8px;
+  font-size: 12px;
+  opacity: .7;
+}
+
+.door .done-check {
+  position: absolute;
+  top: 8px; right: 8px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: #4ade80;
+  color: #052e16;
+  font-size: 12px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 12px rgba(74,222,128,.5);
+}
+
+/* ========= МОДАЛЬНОЕ ОКНО ========= */
+.modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 12, 24, .85);
+  backdrop-filter: blur(8px);
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+.modal.open { display: flex; }
+
+.modal-content {
+  background: linear-gradient(180deg, #12213f 0%, #0b1730 100%);
+  color: var(--text);
+  border: 1px solid rgba(140,210,255,.35);
+  border-radius: 20px;
+  padding: 26px 22px 22px;
+  max-width: 480px;
+  width: 100%;
+  position: relative;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow:
+    0 30px 80px rgba(0,0,0,.6),
+    0 0 40px rgba(140,210,255,.2);
+  animation: popIn .3s ease-out;
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(.94) translateY(10px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-close {
+  position: absolute;
+  top: 12px; right: 14px;
+  background: transparent;
+  border: none;
+  color: rgba(255,255,255,.5);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+.modal-close:hover { color: #fff; }
+
+.modal-day {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: #8cceff;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.modal-content h2 {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  margin-bottom: 12px;
+  color: #eaf6ff;
+  line-height: 1.2;
+}
+
+.modal-content p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(255,255,255,.85);
+  margin-bottom: 14px;
+}
+
+.modal-hint {
+  background: rgba(140,210,255,.08);
+  border-left: 3px solid #5db3e5;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #c8e8ff;
+  margin-bottom: 18px;
+}
+.modal-hint:empty { display: none; }
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  margin-bottom: 14px;
+}
+
+.btn-vk {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #4a8cf7 0%, #2b6de0 100%);
+  color: #fff;
+  font-weight: 800;
+  font-size: 15px;
+  text-decoration: none;
+  box-shadow: 0 6px 20px rgba(74,140,247,.35);
+  transition: transform .2s, box-shadow .2s;
+}
+.btn-vk:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 26px rgba(74,140,247,.5);
+}
+
+.btn-secondary-modal {
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(140,210,255,.4);
+  background: rgba(140,210,255,.08);
+  color: #c8e8ff;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background .2s;
+}
+.btn-secondary-modal:hover {
+  background: rgba(140,210,255,.16);
+}
+.btn-secondary-modal:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.modal-note {
+  font-size: 11.5px !important;
+  color: rgba(255,255,255,.5) !important;
+  margin: 0 !important;
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* ========= КНОПКА ТОП-10 В ШАПКЕ И ССЫЛКА АДМИНА ========= */
+.btn-top-rating {
+  background: rgba(255, 203, 71, 0.15);
+  border: 1px solid rgba(255, 203, 71, 0.5);
+  color: #ffcb47;
+  padding: 6px 14px;
+  border-radius: 100px;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .2s, transform .2s;
+}
+.btn-top-rating:hover {
+  background: rgba(255, 203, 71, 0.25);
+  transform: translateY(-1px);
+}
+
+.admin-link {
+  margin-top: 8px;
+  background: none;
+  border: none;
+  color: rgba(255,255,255,.35);
+  font-size: 11px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.admin-link:hover { color: rgba(255,255,255,.75); }
+
+/* ========= ФОРМА ОТПРАВКИ В МОДАЛКЕ ========= */
+.submit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.form-row {
+  display: flex;
+  gap: 10px;
+}
+.form-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.form-group-small {
+  max-width: 95px;
+}
+.submit-form label {
+  font-size: 12px;
+  color: rgba(255,255,255,.7);
+  font-weight: 600;
+}
+.submit-form input,
+#adminLoginBox input,
+.admin-grade-row input,
+.admin-filters select {
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(140,210,255,.3);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  width: 100%;
+}
+.submit-form input:focus {
+  border-color: #8cceff;
+}
+
+.sub-status {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+.sub-status.reviewed {
+  background: rgba(74, 222, 128, 0.15);
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  color: #8cefa8;
+}
+.sub-status.pending {
+  background: rgba(255, 203, 71, 0.12);
+  border: 1px solid rgba(255, 203, 71, 0.4);
+  color: #ffe08a;
+}
+
+/* ========= ТАБЛИЦА ТОП-10 И ФИНАЛ 30 ДЕКАБРЯ ========= */
+.finale-box {
+  max-width: 640px;
+  width: 100%;
+  margin: 10px auto 30px;
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255, 203, 71, 0.4);
+  border-radius: 24px;
+  padding: 28px 20px;
+  text-align: center;
+  backdrop-filter: blur(12px);
+}
+.finale-trophy { font-size: 46px; margin-bottom: 8px; }
+.finale-box h2 {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 22px;
+  margin-bottom: 8px;
+}
+.finale-sub {
+  font-size: 14px;
+  color: rgba(255,255,255,.7);
+  margin-bottom: 20px;
+}
+
+.leaderboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+.lb-row.top-1 { border-color: rgba(255, 215, 0, .6); background: rgba(255, 215, 0, .1); }
+.lb-row.top-2 { border-color: rgba(192, 192, 192, .5); }
+.lb-row.top-3 { border-color: rgba(205, 127, 50, .5); }
+
+.lb-rank {
+  font-family: 'Unbounded', sans-serif;
+  font-weight: 900;
+  font-size: 16px;
+  width: 30px;
+  text-align: center;
+}
+.lb-info { flex: 1; }
+.lb-name { font-weight: 800; font-size: 14px; }
+.lb-meta { font-size: 12px; color: rgba(255,255,255,.55); }
+.lb-score {
+  font-family: 'Unbounded', sans-serif;
+  font-weight: 800;
+  color: #ffcb47;
+  font-size: 15px;
+}
+.lb-loading, .lb-empty {
+  text-align: center;
+  padding: 20px;
+  font-size: 13px;
+  color: rgba(255,255,255,.6);
+}
+
+/* ========= АДМИНКА ========= */
+.modal-admin { max-width: 620px; }
+.admin-filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.admin-filters select option {
+  background: #0b1730;
+  color: #fff;
+}
+.admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.admin-card {
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(140,210,255,.25);
+  border-radius: 14px;
+  padding: 14px;
+}
+.admin-card.is-reviewed {
+  border-color: rgba(74, 222, 128, 0.35);
+}
+.admin-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+.badge-state {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(255,255,255,.08);
+}
+.admin-comment {
+  font-size: 13px;
+  font-style: italic;
+  color: #c8e8ff;
+  margin-bottom: 10px;
+}
+.admin-media img,
+.admin-media video {
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #050a14;
+  margin-bottom: 10px;
+}
+.admin-grade-row {
+  display: flex;
+  gap: 8px;
+}
+.admin-grade-row input {
+  max-width: 110px;
+}
+
+/* ============================================================
+   МОБИЛЬНАЯ АДАПТАЦИЯ КАЛЕНДАРЯ, ФОРМЫ И РЕЙТИНГА
+   ============================================================ */
+
+/* Красивая кнопка выбора файла */
+.file-upload-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 18px 14px;
+  border: 1.5px dashed rgba(140, 210, 255, 0.45);
+  border-radius: 14px;
+  background: rgba(140, 210, 255, 0.06);
+  text-align: center;
+  cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+.file-upload-box:active {
+  background: rgba(140, 210, 255, 0.14);
+}
+.file-upload-box input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+.file-upload-icon {
+  font-size: 26px;
+}
+.file-upload-text {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #c8e8ff;
+}
+.file-upload-sub {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+@media (max-width: 600px) {
+  .hero-calendar h1 {
+    font-size: clamp(28px, 9vw, 40px);
+  }
+
+  /* 3 колонки на телефоне — все 10 окошек помещаются компактно */
+  .grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    margin: 18px auto 28px;
+  }
+
+  .door {
+    border-radius: 14px;
+    padding: 8px 4px;
+  }
+
+  .door .day {
+    font-size: 24px;
+    margin-bottom: 4px;
+  }
+
+  .door .status {
+    font-size: 9px;
+    letter-spacing: 0.8px;
+  }
+
+  .door .done-check {
+    width: 18px;
+    height: 18px;
+    font-size: 11px;
+    top: 6px;
+    right: 6px;
+  }
+
+  /* ВАЖНО ДЛЯ IPHONE: шрифт 16px, чтобы экран не зумился при вводе */
+  .submit-form input,
+  .submit-form select,
+  #adminLoginBox input,
+  .admin-grade-row input,
+  .admin-filters select {
+    font-size: 16px !important;
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  /* Модальное окно как шторка снизу (Bottom Sheet) */
+  .modal {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .modal-content {
+    max-width: 100%;
+    border-radius: 22px 22px 0 0;
+    border-bottom: none;
+    padding: 22px 18px max(24px, env(safe-area-inset-bottom));
+    max-height: 92dvh;
+    animation: slideUp .25s ease-out;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(100%); opacity: 0.6; }
+    to   { transform: translateY(0); opacity: 1; }
+  }
+
+  /* Крупный крестик под палец */
+  .modal-close {
+    top: 10px;
+    right: 10px;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 50%;
+    font-size: 22px;
+  }
+
+  .modal-content h2 {
+    font-size: 18px;
+    padding-right: 34px;
+  }
+
+  .form-row {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .form-group-small {
+    max-width: 100%;
+  }
+
+  /* Крупные кнопки в админке и форме */
+  .btn-vk,
+  .btn-secondary-modal {
+    min-height: 48px;
+    font-size: 15px;
+  }
+
+  .admin-filters {
+    flex-direction: column;
+  }
+
+  .admin-grade-row input {
+    max-width: 90px;
+    text-align: center;
+    font-weight: 800;
+  }
+
+  .finale-box {
+    padding: 22px 14px;
+    border-radius: 18px;
+  }
+
+  .lb-row {
+    padding: 10px;
+    gap: 10px;
+  }
+}

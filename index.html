@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Адвент-календарь · 20–30 декабря</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="glow"></div>
+  <canvas id="snow"></canvas>
+
+  <div class="wrap">
+    <header class="top-bar">
+      <div class="logo">
+        <span class="dot"></span>
+        <span>Школа · Декабрь</span>
+      </div>
+      <div>по времени Кемерово</div>
+    </header>
+
+    <main class="hero">
+      <div class="badge" id="badge">🎄 Скоро старт · 20 декабря в 08:00</div>
+
+      <h1>Адвент<br><span class="light-word">календарь</span></h1>
+
+      <p class="subtitle">
+        10 дней — 10 заданий. Выполняй, загружай фото и видео, собирай баллы.
+        В финале — <b>топ-5</b> и <b>подарки</b>.
+      </p>
+
+      <div class="timer-box">
+        <div class="timer-label">До открытия первого окошка</div>
+        <div class="timer">
+          <div class="tile"><div class="num" id="d">00</div><div class="cap">дней</div></div>
+          <div class="tile"><div class="num" id="h">00</div><div class="cap">часов</div></div>
+          <div class="tile"><div class="num" id="m">00</div><div class="cap">минут</div></div>
+          <div class="tile"><div class="num" id="s">00</div><div class="cap">секунд</div></div>
+        </div>
+      </div>
+
+      <a href="calendar.html" class="cta" id="startBtn">
+        <span>Открыть календарь</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+        </svg>
+      </a>
+      <div class="cta-note" id="ctaNote">Ссылка на задания появится здесь 20 декабря</div>
+
+      <div class="cards">
+        <div class="card">
+          <div class="icon">🎯</div>
+          <div>
+            <h3>10 заданий</h3>
+            <p>По одному на каждый день — с 20 по 29 декабря</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="icon">⭐</div>
+          <div>
+            <h3>Баллы</h3>
+            <p>10 за выполнение + до 5 за креатив. Считает организатор</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="icon">🏆</div>
+          <div>
+            <h3>Топ-5</h3>
+            <p>В финале 30 декабря — рейтинг лучших, номинации и подарки</p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      Организатор — школьный актив · 2026<br>
+      Время указано по Кемерово (UTC+7)
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
