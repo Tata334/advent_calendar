@@ -53,7 +53,7 @@
 
 
 // ============================================================
-//  2. ТАЙМЕР ДО 20 ДЕКАБРЯ 08:00 (Кемерово, UTC+7)
+//  2. ПОСЛЕДОВАТЕЛЬНЫЙ ТАЙМЕР ДО КАЖДОГО ЗАДАНИЯ (Кемерово, UTC+7)
 // ============================================================
 (function initTimer() {
   const el = {
@@ -61,42 +61,79 @@
     h: document.getElementById('h'),
     m: document.getElementById('m'),
     s: document.getElementById('s'),
-    badge: document.getElementById('badge')
+    badge: document.getElementById('badge'),
+    label: document.querySelector('.timer-label'),
+    note: document.getElementById('ctaNote')
   };
   if (!el.d) return;
 
-  // 20 декабря 08:00 по Кемерово = 20.12.YYYY 01:00 UTC
-  function getTarget() {
-    const year = new Date().getFullYear();
-    return new Date(Date.UTC(year, 11, 20, 1, 0, 0));
+  const year = new Date().getFullYear();
+
+  // Список этапов: 10 заданий (20–29 декабря в 08:00 по Кемерово = 01:00 UTC) + финал 30 декабря
+  const MILESTONES = [];
+  for (let taskNum = 1; taskNum <= 10; taskNum++) {
+    const day = 19 + taskNum; // 20..29 декабря
+    MILESTONES.push({
+      time: Date.UTC(year, 11, day, 1, 0, 0),
+      label: `До открытия ${taskNum}-го задания (${day} декабря в 08:00)`,
+      badge: taskNum === 1
+        ? '🎄 Скоро старт · 20 декабря в 08:00'
+        : `🎄 Календарь открыт · доступно заданий: ${taskNum - 1} из 10`,
+      isStarted: taskNum > 1
+    });
   }
 
-  let target = getTarget();
-  if (Date.now() > target.getTime()) {
-    target = new Date(Date.UTC(new Date().getFullYear() + 1, 11, 20, 1, 0, 0));
-  }
+  // Финал 30 декабря в 08:00 по Кемерово (01:00 UTC)
+  MILESTONES.push({
+    time: Date.UTC(year, 11, 30, 1, 0, 0),
+    label: 'До подведения итогов и Топ-5 (30 декабря в 08:00)',
+    badge: '🔥 Открыты все 10 заданий! Успей отправить до 30 декабря',
+    isStarted: true
+  });
 
   const pad = n => String(n).padStart(2, '0');
 
-  function tick() {
-    const diff = target.getTime() - Date.now();
+  function getNextMilestone(now) {
+    return MILESTONES.find(m => m.time > now) || null;
+  }
 
-    if (diff <= 0) {
+  function tick() {
+    const now = Date.now();
+    const next = getNextMilestone(now);
+
+    // Если наступило 30 декабря 08:00 или позже
+    if (!next) {
       el.d.textContent = '00';
       el.h.textContent = '00';
       el.m.textContent = '00';
       el.s.textContent = '00';
-      if (el.badge) el.badge.textContent = '🎄 Календарь открыт!';
+      if (el.badge) el.badge.textContent = '🏆 Итоги подведены! Смотри Топ-5';
+      if (el.label) el.label.textContent = 'Адвент-календарь завершён';
+      if (el.note) el.note.textContent = 'Победители уже опубликованы в календаре!';
       return;
     }
 
-    const total = Math.floor(diff / 1000);
+    if (el.label && el.label.textContent !== next.label) {
+      el.label.textContent = next.label;
+    }
+    if (el.badge && el.badge.textContent !== next.badge) {
+      el.badge.textContent = next.badge;
+    }
+    if (next.isStarted && el.note) {
+      el.note.textContent = 'Новые задания открываются каждый день в 08:00';
+    }
+
+    const diff = next.time - now;
+    const total = Math.max(0, Math.floor(diff / 1000));
+
     el.d.textContent = pad(Math.floor(total / 86400));
     el.h.textContent = pad(Math.floor((total % 86400) / 3600));
     el.m.textContent = pad(Math.floor((total % 3600) / 60));
     el.s.textContent = pad(total % 60);
+
     requestAnimationFrame(tick);
   }
+
   tick();
 })();
 
@@ -109,18 +146,13 @@
   const note = document.getElementById('ctaNote');
   if (!btn) return;
 
-  // ⬇️ Когда сделаете основной index.html с календарём,
-  //    просто поменяйте значение ниже на нужный адрес.
-  //    Например: const CALENDAR_URL = 'calendar.html';
   const CALENDAR_URL = 'calendar.html';
 
   btn.addEventListener('click', (e) => {
     if (CALENDAR_URL) {
-      // Если ссылка задана — переходим
       btn.setAttribute('href', CALENDAR_URL);
-      return; // браузер сам перейдёт по ссылке
+      return;
     }
-    // Иначе показываем подсказку
     e.preventDefault();
     if (note) {
       note.textContent = '⏳ Календарь откроется 20 декабря в 08:00 — загляни сюда!';
