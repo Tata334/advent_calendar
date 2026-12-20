@@ -69,25 +69,25 @@
 
   const year = new Date().getFullYear();
 
-  // Список этапов: 10 заданий (20–29 декабря в 08:00 по Кемерово = 01:00 UTC) + финал 30 декабря
+  // 8 заданий: 20–27 декабря в 08:00 по Кемерово (01:00 UTC)
   const MILESTONES = [];
-  for (let taskNum = 1; taskNum <= 10; taskNum++) {
-    const day = 19 + taskNum; // 20..29 декабря
+  for (let taskNum = 1; taskNum <= 8; taskNum++) {
+    const day = 19 + taskNum; // 20..27 декабря
     MILESTONES.push({
       time: Date.UTC(year, 11, day, 1, 0, 0),
       label: `До открытия ${taskNum}-го задания (${day} декабря в 08:00)`,
       badge: taskNum === 1
         ? '🎄 Скоро старт · 20 декабря в 08:00'
-        : `🎄 Календарь открыт · доступно заданий: ${taskNum - 1} из 10`,
+        : `🎄 Календарь открыт · доступно заданий: ${taskNum - 1} из 8`,
       isStarted: taskNum > 1
     });
   }
 
-  // Финал 30 декабря в 08:00 по Кемерово (01:00 UTC)
+  // Финал 28 декабря в 08:00 по Кемерово (01:00 UTC)
   MILESTONES.push({
-    time: Date.UTC(year, 11, 30, 1, 0, 0),
-    label: 'До подведения итогов и Топ-5 (30 декабря в 08:00)',
-    badge: '🔥 Открыты все 10 заданий! Успей отправить до 30 декабря',
+    time: Date.UTC(year, 11, 28, 1, 0, 0),
+    label: 'До подведения итогов и награждения (28 декабря в 08:00)',
+    badge: '🔥 Открыты все 8 заданий! Успей отправить до 28 декабря',
     isStarted: true
   });
 
@@ -101,7 +101,6 @@
     const now = Date.now();
     const next = getNextMilestone(now);
 
-    // Если наступило 30 декабря 08:00 или позже
     if (!next) {
       el.d.textContent = '00';
       el.h.textContent = '00';
