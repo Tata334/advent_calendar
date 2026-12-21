@@ -99,16 +99,35 @@ const PROFILE_KEY = 'advent_student_profile_v1';
 const SENT_KEY = 'advent_sent_days_v1';
 
 function getSavedProfile() {
-  try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}'); }
-  catch { return {}; }
+  try {
+    const raw = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{}');
+    // Обратная совместимость: если сохранено старое поле name без firstName/lastName
+    if (raw.name && !raw.firstName) {
+      const parts = raw.name.trim().split(/\s+/);
+      raw.firstName = parts[0] || '';
+      raw.lastName = parts.slice(1).join(' ') || '';
+    }
+    return raw;
+  } catch {
+    return {};
+  }
 }
-function saveProfile(name, cls) {
-  localStorage.setItem(PROFILE_KEY, JSON.stringify({ name, cls }));
+
+function saveProfile(firstName, lastName, cls) {
+  const fullName = `${firstName} ${lastName}`.trim();
+  localStorage.setItem(PROFILE_KEY, JSON.stringify({
+    firstName,
+    lastName,
+    name: fullName,
+    cls
+  }));
 }
+
 function getSentDays() {
   try { return JSON.parse(localStorage.getItem(SENT_KEY) || '[]'); }
   catch { return []; }
 }
+
 function markDaySent(day) {
   const arr = getSentDays();
   if (!arr.includes(day)) {
@@ -117,11 +136,30 @@ function markDaySent(day) {
   }
 }
 
-// Нормализация ключа ученика: "Иван  Иванов" + "7а" -> "иван иванов|7а"
-function makeStudentKey(name, cls) {
-  const cleanName = name.trim().toLowerCase().replace(/\s+/g, ' ');
-  const cleanClass = cls.trim().toLowerCase().replace(/\s+/g, '');
-  return `${cleanName}|${cleanClass}`;
+// Форматирование слова с заглавной буквы: "иван" -> "Иван"
+function capitalizeWord(str) {
+  const clean = (str || '').trim();
+  if (!clean) return '';
+  return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
+}
+
+// Умная нормализация ключа ученика:
+// "Иван Иванов" и "Иванов Иван" + "7 А" -> "иван иванов|7а" (слова отсортированы по алфавиту)
+function makeStudentKey(fullName, cls) {
+  const sortedWords = (fullName || '')
+    .trim()
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .split(/\s+/)
+    .filter(Boolean)
+    .sort()
+    .join(' ');
+  const cleanClass = (cls || '')
+    .trim()
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/[^a-zа-я0-9]/g, '');
+  return `${sortedWords}|${cleanClass}`;
 }
 
 // ============================================================
@@ -183,10 +221,13 @@ async function openModal(t) {
   document.getElementById('modalHint').textContent = t.hint || '';
 
   const prof = getSavedProfile();
-  const nameInput = document.getElementById('studentName');
+  const firstNameInput = document.getElementById('studentFirstName');
+  const lastNameInput = document.getElementById('studentLastName');
   const classInput = document.getElementById('studentClass');
-  if (prof.name) nameInput.value = prof.name;
-  if (prof.cls) classInput.value = prof.cls;
+
+  if (prof.firstName && firstNameInput) firstNameInput.value = prof.firstName;
+  if (prof.lastName && lastNameInput) lastNameInput.value = prof.lastName;
+  if (prof.cls && classInput) classInput.value = prof.cls;
 
   document.getElementById('workFile').value = '';
   document.getElementById('fileLabelText').textContent = 'Нажми, чтобы выбрать фото или видео';
@@ -197,8 +238,9 @@ async function openModal(t) {
   statusBox.style.display = 'none';
   form.style.display = 'block';
 
-  if (prof.name && prof.cls) {
-    const key = makeStudentKey(prof.name, prof.cls);
+  if (prof.firstName && prof.lastName && prof.cls) {
+    const fullName = `${prof.firstName} ${prof.lastName}`;
+    const key = makeStudentKey(fullName, prof.cls);
     const { data } = await sb
       .from('submissions')
       .select('*')
@@ -232,11 +274,21 @@ async function handleSubmission(e) {
   e.preventDefault();
   if (!currentTask) return;
 
-  const name = document.getElementById('studentName').value.trim();
-  const cls = document.getElementById('studentClass').value.trim().toUpperCase();
+  const rawFirst = document.getElementById('studentFirstName').value.trim();
+  const rawLast = document.getElementById('studentLastName').value.trim();
+  const cls = document.getElementById('studentClass').value.trim().toUpperCase().replace(/\s+/g, '');
   const comment = document.getElementById('workComment').value.trim();
   const fileInput = document.getElementById('workFile');
   const file = fileInput.files[0];
+
+  if (!rawFirst || !rawLast) {
+    alert('Введи и имя, и фамилию!');
+    return;
+  }
+
+  const firstName = capitalizeWord(rawFirst);
+  const lastName = capitalizeWord(rawLast);
+  const fullName = `${firstName} ${lastName}`;
 
   if (!file) {
     alert('Выбери фото или видео!');
@@ -253,8 +305,8 @@ async function handleSubmission(e) {
   btn.textContent = '⏳ Загружаем файл...';
 
   try {
-    saveProfile(name, cls);
-    const studentKey = makeStudentKey(name, cls);
+    saveProfile(firstName, lastName, cls);
+    const studentKey = makeStudentKey(fullName, cls);
 
     const ext = file.name.split('.').pop() || 'bin';
     const filePath = `day-${currentTask.day}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
@@ -276,7 +328,7 @@ async function handleSubmission(e) {
       .upsert({
         day: currentTask.day,
         task_num: currentTask.n,
-        student_name: name,
+        student_name: fullName,
         student_class: cls,
         student_key: studentKey,
         file_url: fileUrl,
@@ -348,7 +400,7 @@ function closeLbModal() {
 
 async function checkStudentScore(customName, customCls) {
   const prof = getSavedProfile();
-  const name = customName || prof.name;
+  const name = customName || (prof.firstName && prof.lastName ? `${prof.firstName} ${prof.lastName}` : prof.name);
   const cls = customCls || prof.cls;
 
   const infoBox = document.getElementById('myScoreInfo');
@@ -356,7 +408,7 @@ async function checkStudentScore(customName, customCls) {
   if (!infoBox || !searchRow) return;
 
   if (!name || !cls) {
-    infoBox.innerHTML = 'Введи имя и класс, чтобы посмотреть свои баллы:';
+    infoBox.innerHTML = 'Введи имя, фамилию и класс, чтобы посмотреть свои баллы:';
     searchRow.style.display = 'flex';
     return;
   }
@@ -395,19 +447,26 @@ function showManualScoreSearch() {
   const searchRow = document.getElementById('manualSearchRow');
   if (searchRow) {
     searchRow.style.display = 'flex';
-    document.getElementById('searchNameInput')?.focus();
+    document.getElementById('searchFirstNameInput')?.focus();
   }
 }
 
 function searchMyScore() {
-  const name = document.getElementById('searchNameInput').value.trim();
-  const cls = document.getElementById('searchClassInput').value.trim().toUpperCase();
-  if (!name || !cls) {
-    alert('Введи имя и класс!');
+  const rawFirst = document.getElementById('searchFirstNameInput').value.trim();
+  const rawLast = document.getElementById('searchLastNameInput').value.trim();
+  const cls = document.getElementById('searchClassInput').value.trim().toUpperCase().replace(/\s+/g, '');
+
+  if (!rawFirst || !rawLast || !cls) {
+    alert('Введи имя, фамилию и класс!');
     return;
   }
-  saveProfile(name, cls);
-  checkStudentScore(name, cls);
+
+  const firstName = capitalizeWord(rawFirst);
+  const lastName = capitalizeWord(rawLast);
+  const fullName = `${firstName} ${lastName}`;
+
+  saveProfile(firstName, lastName, cls);
+  checkStudentScore(fullName, cls);
 }
 
 // ============================================================
